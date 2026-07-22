@@ -1,0 +1,17 @@
+{
+  "name": "java.se.jmod",
+  "md5": "a6a2043713c2181ff865d6e93be17d2d",
+  "sha2": "32b77e853a152fa1001c4e502aeeec2447c813e9",
+  "sha256": "897d200e23d9fe6e532983b391540ab2f1b15b59c08c08064ae64a297cf67475",
+  "contents": {
+    "classes": {
+      "classes/module-info.class": {
+        "ver": 65,
+        "acc": 32768,
+        "nme": "module-info",
+        "mthds": [],
+        "flds": []
+      }
+    }
+  }
+}

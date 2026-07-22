@@ -1,0 +1,17 @@
+{
+  "name": "jdk.internal.vm.compiler.management.jmod",
+  "md5": "fd3313ea7938d663da02ba214e778b8a",
+  "sha2": "b31e221713a2d3af73763a75d20a3e4c4f2ec547",
+  "sha256": "3a354570113aee6a9f00ed68fc2df91142c5f364b2fcb6f01505d194577fa978",
+  "contents": {
+    "classes": {
+      "classes/module-info.class": {
+        "ver": 65,
+        "acc": 32768,
+        "nme": "module-info",
+        "mthds": [],
+        "flds": []
+      }
+    }
+  }
+}

@@ -1,0 +1,84 @@
+plugins {
+    id 'java'
+    id 'application'
+    id 'com.github.johnrengelman.shadow' version '8.1.1'
+}
+
+group = 'dev.skidgui'
+version = '1.0'
+
+application {
+    mainClass = 'dev.skidgui.SkidGUI'
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.compilerArgs += [
+        '--add-exports', 'java.base/jdk.internal.reflect=ALL-UNNAMED',
+        '--add-exports', 'java.base/jdk.internal.util=ALL-UNNAMED',
+        '--add-exports', 'java.base/sun.nio.ch=ALL-UNNAMED'
+    ]
+}
+
+repositories {
+    mavenCentral()
+    mavenLocal()
+    maven { url 'https://jitpack.io' }
+    maven { url 'https://repo.cleanroommc.com/releases/' }
+}
+
+dependencies {
+    compileOnly 'org.projectlombok:lombok:1.18.36'
+    annotationProcessor 'org.projectlombok:lombok:1.18.36'
+    
+    // Core Dependencies
+    implementation 'info.picocli:picocli:4.7.5'
+    implementation 'org.ow2.asm:asm:9.6'
+    implementation 'org.ow2.asm:asm-tree:9.6'
+    implementation 'org.ow2.asm:asm-util:9.6'
+    implementation 'org.ow2.asm:asm-commons:9.6'
+    implementation 'com.google.code.gson:gson:2.10.1'
+    implementation 'com.google.guava:guava:32.1.2-jre'
+    implementation 'org.slf4j:slf4j-simple:2.0.9'
+
+    // Skidfuscator External Dependencies
+    implementation 'org.jline:jline:3.21.0'
+    implementation 'com.jgoodies:jgoodies-forms:1.9.0'
+    implementation 'com.github.vlsi.mxgraph:jgraphx:4.2.2'
+    implementation 'com.formdev:flatlaf:3.5.4'
+    implementation 'com.formdev:flatlaf-intellij-themes:3.5.4'
+    implementation 'com.typesafe:config:1.4.2'
+    implementation 'com.github.lukfor:magic-progress:0.3.2'
+    implementation 'org.piwik.java.tracking:matomo-java-tracker:3.4.0'
+    implementation 'com.github.Col-E:jphantom:1.4.3'
+    implementation 'dev.dirs:directories:26'
+    implementation 'de.femtopedia.dex2jar:dex2jar:2.4.24'
+    implementation 'org.apache.commons:commons-compress:1.24.0'
+    implementation 'org.fusesource.jansi:jansi:2.4.0'
+    implementation 'org.yaml:snakeyaml:1.33'
+    implementation 'io.github.terminalsin:SSVM:1.0.0-SNAPSHOT'
+    implementation 'log4j:log4j:1.2.17'
+    implementation 'org.apache.commons:commons-lang3:3.12.0'
+    implementation 'org.danilopianini:urlclassloader-util:0.1.1'
+    implementation 'com.github.xxDark:jlinker:1.0.7'
+    implementation 'com.github.Col-E:CAFED00D:2.1.1'
+}
+
+shadowJar {
+    archiveFileName = 'smart-ob.jar'
+    mergeServiceFiles()
+    manifest {
+        attributes('Main-Class': 'dev.skidgui.SkidGUI')
+    }
+    exclude 'META-INF/*.SF'
+    exclude 'META-INF/*.DSA'
+    exclude 'META-INF/*.RSA'
+}
+
+jar.enabled = false
+assemble.dependsOn shadowJar

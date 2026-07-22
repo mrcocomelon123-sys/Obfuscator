@@ -1,0 +1,17 @@
+{
+  "name": "jdk.jdwp.agent.jmod",
+  "md5": "295459046b45410b54ed7b0d305ef312",
+  "sha2": "4249aed53bc0f13c6fd89226fb385fc629b33511",
+  "sha256": "999cd8cdd0afc142ab1ac72abce25c14e8cbaa69388ea3031d7808a0172bc05a",
+  "contents": {
+    "classes": {
+      "classes/module-info.class": {
+        "ver": 65,
+        "acc": 32768,
+        "nme": "module-info",
+        "mthds": [],
+        "flds": []
+      }
+    }
+  }
+}
