@@ -18,6 +18,10 @@ import java.util.zip.ZipEntry;
 import java.util.List;
 import java.util.concurrent.*;
 import java.util.prefs.Preferences;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import java.io.InputStreamReader;
+import java.io.BufferedReader;
 
 public class SkidGUI extends JFrame {
 
@@ -28,16 +32,9 @@ public class SkidGUI extends JFrame {
     private static final Color TEXT    = new Color(255, 255, 255);
     private static final Color DIM     = new Color(100, 100, 130);
 
-    // --- PROTECTED CREDENTIALS (XOR 13) ---
-    private static final int[] _GD = {106, 101, 125, 82, 101, 92, 102, 52, 52, 92, 57, 90, 67, 85, 103, 105, 57, 84, 121, 72, 62, 76, 121, 69, 93, 95, 99, 72, 95, 64, 103, 120, 122, 103, 61, 104, 94, 84, 78, 126};
-    private static final int[] _LD = {101, 121, 121, 125, 126, 55, 34, 34, 127, 108, 122, 35, 106, 100, 121, 101, 120, 111, 120, 126, 104, 127, 110, 98, 99, 121, 104, 99, 121, 35, 110, 98, 96, 34, 96, 127, 110, 98, 110, 98, 96, 104, 97, 98, 99, 60, 63, 62, 32, 126, 116, 126, 34, 76, 124, 120, 108, 73, 108, 121, 108, 34, 96, 108, 100, 99, 34, 125, 127, 98, 103, 104, 110, 121, 126, 34, 126, 96, 108, 127, 121, 82, 98, 111, 34, 97, 100, 126, 121, 35, 121, 117, 121};
-    private static final int[] _UD = {101, 121, 121, 125, 126, 55, 34, 34, 127, 108, 122, 35, 106, 100, 121, 101, 120, 111, 120, 126, 104, 127, 110, 98, 99, 121, 104, 99, 121, 35, 110, 98, 96, 34, 96, 127, 110, 98, 110, 98, 96, 104, 97, 98, 99, 60, 63, 62, 32, 126, 116, 126, 34, 76, 124, 120, 108, 73, 108, 121, 108, 34, 96, 108, 100, 99, 34, 125, 127, 98, 103, 104, 110, 121, 126, 34, 126, 96, 108, 127, 121, 82, 98, 111, 34, 120, 126, 104, 105, 82, 102, 104, 116, 126, 35, 121, 117, 121};
-    private static final int[] _AD = {101, 121, 121, 125, 126, 55, 34, 34, 108, 125, 100, 35, 106, 100, 121, 101, 120, 111, 35, 110, 98, 96, 34, 127, 104, 125, 98, 126, 34, 96, 127, 110, 98, 110, 98, 96, 104, 97, 98, 99, 60, 63, 62, 32, 126, 116, 126, 34, 76, 124, 120, 108, 73, 108, 121, 108, 34, 110, 98, 99, 121, 104, 99, 121, 126, 34, 125, 127, 98, 103, 104, 110, 121, 126, 34, 126, 96, 108, 127, 121, 82, 98, 111, 34, 120, 126, 104, 105, 82, 102, 104, 116, 126, 35, 121, 117, 121};
-
-    private static final String G = Xor13Util.decode(_GD);
-    private static final String L = Xor13Util.decode(_LD);
-    private static final String U = Xor13Util.decode(_UD);
-    private static final String A = Xor13Util.decode(_AD);
+    // --- AQUA STUDIOS API ---
+    private static final String API_URL = "https://api.aquastudios.net/api/validate";
+    private static final String PROJECT_NAME = "SmartObfuscator";
     // --------------------------------------
 
     private final List<File> files = new ArrayList<>();
@@ -266,16 +263,7 @@ public class SkidGUI extends JFrame {
                 logLicense("Target Key: " + key);
                 String result = validateLicense(key, false);
 
-                if ("FIRST_TIME".equals(result)) {
-                    logLicense("Confirmed: Authorized. Registering...");
-                    if (activateKeyOnGithub(key)) {
-                        logLicense("Success: Registered.");
-                        SwingUtilities.invokeLater(() -> { frame.dispose(); proceedToWorkspace(null, key); });
-                    } else {
-                        logLicense("Critical: Registration Failed.");
-                        SwingUtilities.invokeLater(() -> activateBtn.setEnabled(true));
-                    }
-                } else if ("SUCCESS".equals(result)) {
+                if ("SUCCESS".equals(result)) {
                     logLicense("Confirmed: Key active. Opening...");
                     SwingUtilities.invokeLater(() -> { frame.dispose(); proceedToWorkspace(null, key); });
                 } else {
@@ -309,80 +297,39 @@ public class SkidGUI extends JFrame {
     private static String validateLicense(String key, boolean isRecheck) {
         try {
             String ni = normalizeKey(key);
-            logLicense("Step: Accessing secure whitelist...");
-            String list = downloadRaw(L + "?t=" + System.currentTimeMillis());
-            if (list == null) return "ERR_NET_WHITELIST";
+            logLicense("Step: Contacting Aqua Studios API...");
             
-            boolean found = false;
-            String[] lines = list.replace("\r", "").split("\n");
-            for (String l : lines) {
-                if (normalizeKey(l).equals(ni)) { found = true; break; }
-            }
-            if (!found) return "KEY_NOT_AUTHORIZED";
+            String urlStr = API_URL + "?key=" + ni + "&project=" + PROJECT_NAME;
+            HttpURLConnection get = (HttpURLConnection) new URL(urlStr).openConnection();
+            get.setRequestMethod("GET");
+            get.setRequestProperty("User-Agent", "SmartObfuscator-GUI");
+            get.setConnectTimeout(5000);
+            get.setReadTimeout(5000);
 
-            if (isRecheck) return "SUCCESS";
+            if (get.getResponseCode() == 200) {
+                BufferedReader reader = new BufferedReader(new InputStreamReader(get.getInputStream()));
+                StringBuilder res = new StringBuilder();
+                String line;
+                while ((line = reader.readLine()) != null) res.append(line);
+                reader.close();
 
-            logLicense("Step: Accessing usage logs...");
-            String used = downloadRaw(U + "?t=" + System.currentTimeMillis());
-            if (used != null) {
-                String[] usedLines = used.replace("\r", "").split("\n");
-                for (String u : usedLines) {
-                    if (normalizeKey(u).equals(ni)) {
-                        return "ALREADY_USED";
-                    }
+                @SuppressWarnings("deprecation")
+                JsonObject json = new JsonParser().parse(res.toString()).getAsJsonObject();
+                boolean valid = json.has("valid") && json.get("valid").getAsBoolean();
+
+                if (valid) {
+                    return "SUCCESS";
+                } else {
+                    String reason = json.has("reason") ? json.get("reason").getAsString() : "UNKNOWN";
+                    return "INVALID_OR_MISSING: " + reason;
                 }
+            } else {
+                return "ERR_NET_STATUS: " + get.getResponseCode();
             }
-            logLicense("Verified: Fresh License.");
-            return "FIRST_TIME";
-            
         } catch (Exception e) {
             logLicense("System Error: " + e.getMessage());
             return "EXCEPTION";
         }
-    }
-
-    private static boolean activateKeyOnGithub(String key) {
-        try {
-            String ni = normalizeKey(key);
-            logLicense("Sync: Initializing handshake...");
-            HttpURLConnection conn = (HttpURLConnection) new URL(A + "?t=" + System.currentTimeMillis()).openConnection();
-            conn.setRequestProperty("Authorization", "token " + G);
-            if (conn.getResponseCode() != 200) return false;
-
-            String json = new String(conn.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
-            String sha = json.split("\"sha\":\"")[1].split("\"")[0];
-            String b64 = json.split("\"content\":\"")[1].split("\"")[0].replace("\\n", "").replace(" ", "");
-            String current = new String(Base64.getDecoder().decode(b64), StandardCharsets.UTF_8);
-
-            String[] lines = current.replace("\r", "").split("\n");
-            for (String l : lines) if (normalizeKey(l).equals(ni)) return true;
-
-            String newContent = current.trim() + "\n" + ni;
-            String encoded = Base64.getEncoder().encodeToString(newContent.getBytes(StandardCharsets.UTF_8));
-            
-            HttpURLConnection put = (HttpURLConnection) new URL(A).openConnection();
-            put.setRequestMethod("PUT");
-            put.setRequestProperty("Authorization", "token " + G);
-            put.setRequestProperty("Content-Type", "application/json");
-            put.setDoOutput(true);
-            
-            String body = "{\"message\":\"Activate: " + ni + "\",\"content\":\"" + encoded + "\",\"sha\":\"" + sha + "\"}";
-            put.getOutputStream().write(body.getBytes(StandardCharsets.UTF_8));
-            return put.getResponseCode() == 200 || put.getResponseCode() == 201;
-            
-        } catch (Exception e) {
-            logLicense("API Error: " + e.getMessage());
-            return false;
-        }
-    }
-
-    private static String downloadRaw(String urlStr) {
-        try {
-            HttpURLConnection c = (HttpURLConnection) new URL(urlStr).openConnection();
-            c.setRequestProperty("Authorization", "token " + G);
-            if (c.getResponseCode() == 200) return new String(c.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
-        } catch (Exception ignored) {}
-        return null;
     }
 
     private static void proceedToWorkspace(File ws, String validKey) {
